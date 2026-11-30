@@ -8,6 +8,7 @@ import {
 import { LoaderCircle } from "lucide-react";
 import CustomerLayout from "./components/layout/CustomerLayout";
 import { useAuth } from "./hooks/useAuth";
+import CustomerProfilePage from "./pages/CustomerProfilePage";
 
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import RoleRoute from "./components/auth/RoleRoute";
@@ -40,7 +41,10 @@ import CustomerLoginPage from "./pages/CustomerLoginPage";
 import CustomerDashboardPage from "./pages/CustomerDashboardPage";
 import CustomerProtectedRoute from "./components/auth/CustomerProtectedRoute";
 import CustomerPublicRoute from "./components/auth/CustomerPublicRoute";
+import CustomerCreateTicketPage from "./pages/CustomerCreateTicketPage";
 
+import CustomerTicketsPage from "./pages/CustomerTicketsPage";
+import CustomerTicketDetailPage from "./pages/CustomerTicketDetailPage";
 
 const RouteLoading = () => (
   <div className="flex min-h-screen items-center justify-center bg-slate-50">
@@ -171,31 +175,31 @@ const App = () => {
       />
 
      <Route element={<CustomerPublicRoute />}>
-          <Route
-            path="/customer/register"
-            element={<CustomerRegisterPage />}
-          />
+           <Route
+    path="/customer/register"
+    element={<CustomerRegisterPage />}
+  />
 
-          <Route
-            path="/customer/login"
-            element={<CustomerLoginPage />}
-          />
-        </Route>
+  <Route
+    path="/customer/login"
+    element={<CustomerLoginPage />}
+  />
+</Route>
 
-        <Route element={<CustomerProtectedRoute />}>
-          <Route
-            path="/customer"
-            element={<CustomerLayout />}
-          >
-            <Route
-              index
-              element={
-                <Navigate
-                  to="dashboard"
-                  replace
-                />
-              }
-            />
+<Route element={<CustomerProtectedRoute />}>
+  <Route
+    path="/customer"
+    element={<CustomerLayout />}
+  >
+    <Route
+      index
+      element={
+        <Navigate
+          to="dashboard"
+          replace
+        />
+      }
+    />
 
     <Route
       path="dashboard"
@@ -204,62 +208,27 @@ const App = () => {
 
     <Route
       path="tickets"
-      element={
-        <div className="rounded-xl border bg-white p-6">
-          <h2 className="text-lg font-semibold">
-            My Tickets
-          </h2>
-
-          <p className="mt-2 text-sm text-gray-500">
-            Ticket tracking will be available in Phase 19.3.
-          </p>
-        </div>
-      }
+      element={<CustomerTicketsPage />}
     />
 
     <Route
       path="tickets/create"
-      element={
-        <div className="rounded-xl border bg-white p-6">
-          <h2 className="text-lg font-semibold">
-            Create Support Ticket
-          </h2>
+      element={<CustomerCreateTicketPage />}
+    />
 
-          <p className="mt-2 text-sm text-gray-500">
-            Ticket creation will be available in Phase 19.2.
-          </p>
-        </div>
-      }
+    <Route
+      path="tickets/create"
+      element={<CustomerCreateTicketPage />}
     />
 
     <Route
       path="tickets/:ticketId"
-      element={
-        <div className="rounded-xl border bg-white p-6">
-          <h2 className="text-lg font-semibold">
-            Ticket Details
-          </h2>
-
-          <p className="mt-2 text-sm text-gray-500">
-            Ticket details will be available in Phase 19.3.
-          </p>
-        </div>
-      }
+      element={<CustomerTicketDetailPage />}
     />
 
     <Route
       path="profile"
-      element={
-        <div className="rounded-xl border bg-white p-6">
-          <h2 className="text-lg font-semibold">
-            My Profile
-          </h2>
-
-          <p className="mt-2 text-sm text-gray-500">
-            Profile management will be available in Phase 19.5.
-          </p>
-        </div>
-      }
+      element={<CustomerProfilePage />}
     />
   </Route>
 </Route>
