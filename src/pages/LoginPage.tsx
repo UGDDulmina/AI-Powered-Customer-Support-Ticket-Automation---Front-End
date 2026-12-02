@@ -193,7 +193,7 @@ const LoginPage = () => {
 
           <p className="text-slate-500 mt-2">
 
-            Sign in to your staff account
+            Sign in to your support account
 
           </p>
 

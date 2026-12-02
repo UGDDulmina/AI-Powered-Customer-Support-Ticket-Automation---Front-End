@@ -42,7 +42,7 @@ test("generates an AI reply suggestion", async ({ page }) => {
 
   await expect(
     page.getByRole("button", {
-      name: "Approve",
+      name: "Approve Reply",
       exact: true,
     }).last()
   ).toBeVisible();

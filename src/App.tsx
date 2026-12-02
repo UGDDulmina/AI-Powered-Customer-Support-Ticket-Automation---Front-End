@@ -217,11 +217,6 @@ const App = () => {
     />
 
     <Route
-      path="tickets/create"
-      element={<CustomerCreateTicketPage />}
-    />
-
-    <Route
       path="tickets/:ticketId"
       element={<CustomerTicketDetailPage />}
     />

@@ -39,7 +39,8 @@ import type {
 } from "../../../types/customerDashboard.types";
 
 import CustomerMessageBubble from "./CustomerMessageBubble";
-import <CustomerMessageComposer></CustomerMessageComposer>
+import CustomerMessageComposer from "./CustomerMessageComposer";
+
 
 interface CustomerConversationProps {
   ticketId: number;

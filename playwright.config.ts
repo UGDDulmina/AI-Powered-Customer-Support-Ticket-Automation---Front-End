@@ -1,33 +1,60 @@
-
 import { defineConfig, devices } from "@playwright/test";
-import dotenv from "dotenv";
+import {config} from "dotenv";
 
-dotenv.config({ path: ".env.test" });
+config({path: ".env.test"});
 
 export default defineConfig({
-  testDir: "./tests/e2e",
-
-  timeout: 60000,
-
-  expect: {
-    timeout: 15000,
-  },
+  testDir: "./tests",
 
   fullyParallel: false,
+
+  forbidOnly: Boolean(process.env.CI),
+
+  retries: process.env.CI ? 2 : 0,
+
   workers: 1,
 
-  reporter: "html",
+  timeout: 30000,
+
+  expect: {
+    timeout: 10000,
+  },
+
+  reporter: [
+    ["list"],
+    ["html", { open: "never" }],
+  ],
+
+  outputDir: "test-results",
 
   use: {
-    baseURL: "http://localhost:5173",
-    trace: "retain-on-failure",
+    baseURL: "http://127.0.0.1:5174",
+
+    headless: true,
+
     screenshot: "only-on-failure",
+
+    video: "retain-on-failure",
+
+    trace: "retain-on-failure",
   },
 
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+      },
     },
   ],
+
+  webServer: {
+    command: "npm run dev -- --mode test --host 127.0.0.1 --port 5174 --strictPort",
+
+    url: "http://127.0.0.1:5174",
+
+    reuseExistingServer: false,
+
+    timeout: 120000,
+  },
 });

@@ -29,3 +29,6 @@ dist-ssr
 .env.*.local
 playwright-report/
 test-results/
+playwright/.cache/
+playwright/.auth/
+blob-report/
