@@ -15,8 +15,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      
+      - name: Checkout backend repository
         uses: actions/checkout@v6
+        with:
+          repository: UGDDulmina/AI-Powered-Customer-Support-Ticket-Automation
+          ref: master
+          path: backend
+
+      - name: Verify backend checkout
+        run: |
+          test -f backend/requirements.txt
+          test -f backend/alembic.ini
+          test -f backend/app/main.py
+
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
