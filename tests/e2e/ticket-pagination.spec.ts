@@ -2,13 +2,13 @@
 import { test, expect } from "@playwright/test";
 import { loginAsAgent } from "../helpers/auth";
 
-const createTicket = (id: number) => ({
+const createTicket = (id: number, agent_id: number) => ({
   id,
   subject: `Pagination Test Ticket ${id}`,
   status: "open",
   priority: "low",
   customer_id: 1,
-  assigned_agent_id: 3,
+  assigned_agent_id: agent_id,
   category: "general",
   description: `Test ticket ${id}`,
   created_at: "2026-12-02T09:00:00",
@@ -39,12 +39,18 @@ test.describe("Agent Ticket Pagination", () => {
         url.searchParams.get("limit") ?? "10"
       );
 
+      const agentId = Number(url.searchParams.get("assigned_agent_id"));
+
+      if (!Number.isSafeInteger(agentId) || agentId <= 0) {
+        throw new Error("Missing valid assigned agent ID in ticket request.");
+      }
+
       if (limit === 1) {
         await route.fulfill({
           status: 200,
           contentType: "application/json",
           body: JSON.stringify({
-            items: [createTicket(1)],
+            items: [createTicket(1, agentId)],
             total: 25,
             page: 1,
             limit: 1,
@@ -64,7 +70,7 @@ test.describe("Agent Ticket Pagination", () => {
 
       const tickets = Array.from(
         { length: Math.max(0, end - start + 1) },
-        (_, index) => createTicket(start + index)
+        (_, index) => createTicket(start + index, agentId)
       );
 
       await route.fulfill({
