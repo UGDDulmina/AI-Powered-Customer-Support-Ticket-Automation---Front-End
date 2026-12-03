@@ -23,7 +23,8 @@ jobs:
       CUSTOMER_JWT_SECRET_KEY: ${{ secrets.CI_CUSTOMER_JWT_SECRET_KEY }}
       TEST_AGENT_PASSWORD: ${{ secrets.E2E_AGENT_PASSWORD }}
       VITE_API_BASE_URL: http://127.0.0.1:8000/api/v1
-
+      E2E_MOCK_AI: "true"
+      
     services:
       postgres:
         image: postgres:17
