@@ -15,6 +15,14 @@ jobs:
     
     runs-on: ubuntu-latest
 
+    env:
+      APP_ENV: testing
+      DATABASE_URL: postgresql+psycopg://ai_support:ci_test_password@localhost:5432/ai_support_test_db
+      TEST_DATABASE_URL: postgresql+psycopg://ai_support:ci_test_password@localhost:5432/ai_support_test_db
+      ALEMBIC_DATABASE_URL: postgresql+psycopg://ai_support:ci_test_password@localhost:5432/ai_support_test_db
+      JWT_SECRET_KEY: ${{ secrets.CI_JWT_SECRET_KEY }}
+      CUSTOMER_JWT_SECRET_KEY: ${{ secrets.CI_CUSTOMER_JWT_SECRET_KEY }}
+
     services:
       postgres:
         image: postgres:17
@@ -48,6 +56,57 @@ jobs:
           test -f backend/requirements.txt
           test -f backend/alembic.ini
           test -f backend/app/main.py
+
+      
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: python -m pip install -r requirements.txt
+
+      - name: Apply backend migrations
+        working-directory: backend
+        run: alembic upgrade head
+
+      - name: Start FastAPI
+        working-directory: backend
+        run: |
+          nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > fastapi.log 2>&1 &
+          echo $! > fastapi.pid
+
+      - name: Verify FastAPI startup
+        run: |
+          python - <<'PY'
+          import time
+          import urllib.request
+
+          url = "http://127.0.0.1:8000/openapi.json"
+
+          for attempt in range(30):
+              try:
+                  with urllib.request.urlopen(url, timeout=2) as response:
+                      if response.status == 200:
+                          print("FastAPI started successfully")
+                          break
+              except Exception as exc:
+                  print(f"Attempt {attempt + 1}: {exc}")
+                  time.sleep(1)
+          else:
+              raise SystemExit("FastAPI startup verification failed")
+          PY
+
+      - name: Show FastAPI logs on failure
+        if: failure()
+        run: |
+          if [ -f backend/fastapi.log ]; then
+            cat backend/fastapi.log
+          fi
+
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
