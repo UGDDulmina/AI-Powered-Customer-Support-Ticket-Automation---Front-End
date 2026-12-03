@@ -12,7 +12,6 @@ permissions:
 jobs:
   frontend-checks:
     name: Lint, Build and Playwright
-    
     runs-on: ubuntu-latest
 
     env:
@@ -23,6 +22,8 @@ jobs:
       JWT_SECRET_KEY: ${{ secrets.CI_JWT_SECRET_KEY }}
       CUSTOMER_JWT_SECRET_KEY: ${{ secrets.CI_CUSTOMER_JWT_SECRET_KEY }}
       TEST_AGENT_PASSWORD: ${{ secrets.E2E_AGENT_PASSWORD }}
+      VITE_API_BASE_URL: http://127.0.0.1:8000/api/v1
+
     services:
       postgres:
         image: postgres:17
@@ -56,8 +57,8 @@ jobs:
           test -f backend/requirements.txt
           test -f backend/alembic.ini
           test -f backend/app/main.py
+          test -f backend/scripts/seed_e2e_data.py
 
-      
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
@@ -69,13 +70,33 @@ jobs:
         working-directory: backend
         run: python -m pip install -r requirements.txt
 
- 
+      - name: Apply backend migrations
+        working-directory: backend
+        run: alembic upgrade head
+
+      - name: Verify migrated database schema
+        working-directory: backend
+        run: |
+          alembic current
+          python - <<'PY'
+          from sqlalchemy import inspect
+          from app.db.session import engine
+
+          tables = set(inspect(engine).get_table_names())
+          required = {"support_agents", "customers", "tickets"}
+          missing = required - tables
+
+          print("Database tables:", sorted(tables))
+
+          if missing:
+              raise SystemExit(f"Missing database tables: {sorted(missing)}")
+
+          print("Required E2E database tables exist")
+          PY
+
       - name: Seed Playwright test data
         working-directory: backend
-        env:
-          TEST_AGENT_PASSWORD: ${{ secrets.E2E_AGENT_PASSWORD }}
         run: python -m scripts.seed_e2e_data
-
 
       - name: Start FastAPI
         working-directory: backend
@@ -104,14 +125,6 @@ jobs:
               raise SystemExit("FastAPI startup verification failed")
           PY
 
-      - name: Show FastAPI logs on failure
-        if: failure()
-        run: |
-          if [ -f backend/fastapi.log ]; then
-            cat backend/fastapi.log
-          fi
-
-
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
@@ -119,7 +132,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Install dependencies
+      - name: Install frontend dependencies
         run: npm ci
 
       - name: Run lint
@@ -133,6 +146,13 @@ jobs:
 
       - name: Run Playwright smoke test
         run: npx playwright test tests/e2e/auth.spec.ts --grep "displays the login page" --project=chromium --reporter=list
+
+      - name: Show FastAPI logs on failure
+        if: failure()
+        run: |
+          if [ -f backend/fastapi.log ]; then
+            cat backend/fastapi.log
+          fi
 
       - name: Upload Playwright artifacts
         if: failure()
