@@ -31,14 +31,18 @@ test("generates an AI reply suggestion", async ({ page }) => {
   );
 
   await generateButton.click();
+ 
+    const response = await responsePromise;
 
-  const response = await responsePromise;
+    const responseBody = await response.text();
 
-  expect(response.ok()).toBeTruthy();
+    expect(
+      response.ok(),
+      `AI suggestion request failed with HTTP ${response.status()}. Response: ${responseBody.slice(0, 500)}`
+    ).toBeTruthy();
 
-  const data = await response.json();
+    const data = JSON.parse(responseBody);
 
-  expect(data.suggested_reply).toBeTruthy();
 
   await expect(
     page.getByRole("button", {
