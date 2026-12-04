@@ -159,7 +159,7 @@ export const getRecentTickets = async (
       }
     );
 
-  const tickets = response.data.item;
+  const tickets = response.data.items;
 
   if (!Array.isArray(tickets)) {
     throw new Error(
