@@ -87,7 +87,7 @@ export interface RecentTicket {
 
 
 export interface RecentTicketListResponse {
-  item: RecentTicket[];
+  items: RecentTicket[];
   total: number;
   page: number;
   limit: number;
