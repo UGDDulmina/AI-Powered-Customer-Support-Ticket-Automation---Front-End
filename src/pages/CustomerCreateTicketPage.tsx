@@ -1,429 +1,288 @@
-import {
-  useEffect,
-  useState,
-} from "react";
 
-import {
-  Link,
-  useParams,
-} from "react-router-dom";
-
-import axios from "axios";
-
+import { useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { Link } from "react-router-dom";
 import {
   ArrowLeft,
-  Ticket,
-  CalendarDays,
-  Tag,
-  Flag,
-  Clock3,
-  RefreshCw,
-  LoaderCircle,
   AlertCircle,
-  FileText,
+  LoaderCircle,
+  Send,
+  Ticket,
 } from "lucide-react";
 
-import {
-  useCustomerAuth,
-} from "../hooks/useCustomerAuth";
-
-import {
-  getCustomerTicketById,
-} from "../api/customerTickets.api";
-
-import {
-  getApiErrorMessage,
-} from "../utils/apiError";
+import { createCustomerTicket } from "../api/customerTickets.api";
+import { getApiErrorMessage } from "../utils/apiError";
+import CustomerTicketSuccess from "../components/customer/tickets/CustomerTicketSuccess";
 
 import type {
   CustomerTicket,
+  CustomerTicketFormData,
+  CustomerTicketFormErrors,
 } from "../types/customerTicket.types";
 
 import {
-  CUSTOMER_STATUS_LABELS,
-  CUSTOMER_STATUS_STYLES,
-  CUSTOMER_PRIORITY_STYLES,
-} from "../types/customerDashboard.types";
+  CUSTOMER_TICKET_LIMITS,
+} from "../types/customerTicket.types";
 
-import CustomerTicketProgress from "../components/customer/tickets/CustomerTicketProgress";
-import CustomerConversation from "../components/customer/tickets/CustomerConversation";
+const INITIAL_FORM: CustomerTicketFormData = {
+  subject: "",
+  description: "",
+};
 
-interface CustomerTicketDetailContentProps {
-  ticketId: number;
-}
+export default function CustomerCreateTicketPage() {
+  const [form, setForm] =
+    useState<CustomerTicketFormData>(INITIAL_FORM);
 
-function formatDate(value: string): string {
-  const date = new Date(value);
+  const [errors, setErrors] =
+    useState<CustomerTicketFormErrors>({});
 
-  if (Number.isNaN(date.getTime())) {
-    return "Unknown date";
-  }
+  const [serverError, setServerError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  return date.toLocaleString(
-    "en-US",
-    {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    }
-  );
-}
-
-function CustomerTicketDetailContent({
-  ticketId,
-}: CustomerTicketDetailContentProps) {
-  const [ticket, setTicket] =
+  const [createdTicket, setCreatedTicket] =
     useState<CustomerTicket | null>(null);
 
-  const [loading, setLoading] =
-    useState(true);
+  const submissionLock = useRef(false);
 
-  const [error, setError] =
-    useState("");
+  const validateForm = (): CustomerTicketFormErrors => {
+    const validationErrors: CustomerTicketFormErrors = {};
 
-  const [notFound, setNotFound] =
-    useState(false);
+    const subject = form.subject.trim();
+    const description = form.description.trim();
 
-  const [refreshKey, setRefreshKey] =
-    useState(0);
+    if (
+      subject.length < CUSTOMER_TICKET_LIMITS.SUBJECT_MIN ||
+      subject.length > CUSTOMER_TICKET_LIMITS.SUBJECT_MAX
+    ) {
+      validationErrors.subject =
+        "Subject must contain 3 to 200 characters.";
+    }
 
-  useEffect(() => {
-    const controller =
-      new AbortController();
+    if (
+      description.length < CUSTOMER_TICKET_LIMITS.DESCRIPTION_MIN ||
+      description.length > CUSTOMER_TICKET_LIMITS.DESCRIPTION_MAX
+    ) {
+      validationErrors.description =
+        "Description must contain 10 to 5000 characters.";
+    }
 
-    const loadTicket = async () => {
-      setLoading(true);
-      setError("");
-      setNotFound(false);
-
-      try {
-        const response =
-          await getCustomerTicketById(
-            ticketId,
-            controller.signal
-          );
-
-        if (!controller.signal.aborted) {
-          setTicket(response);
-        }
-      } catch (requestError) {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        setTicket(null);
-
-        if (
-          axios.isAxiosError(requestError) &&
-          requestError.response?.status === 404
-        ) {
-          setNotFound(true);
-
-          setError(
-            "This support ticket could not be found."
-          );
-        } else {
-          setError(
-            getApiErrorMessage(requestError)
-          );
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void loadTicket();
-
-    return () => {
-      controller.abort();
-    };
-  }, [ticketId, refreshKey]);
-
-  const refreshTicket = () => {
-    setRefreshKey(
-      (previous) => previous + 1
-    );
+    return validationErrors;
   };
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to="/customer/tickets"
-          className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-blue-600"
-        >
-          <ArrowLeft size={17} />
+  const handleSubmit = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
 
-          Back to My Tickets
-        </Link>
+    if (submissionLock.current) {
+      return;
+    }
 
-        <button
-          type="button"
-          onClick={refreshTicket}
-          disabled={loading}
-          className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-        >
-          <RefreshCw
-            size={16}
-            className={
-              loading
-                ? "animate-spin"
-                : ""
-            }
-          />
+    setServerError("");
 
-          Refresh Ticket
-        </button>
-      </div>
+    const validationErrors = validateForm();
+    setErrors(validationErrors);
 
-      {loading && !ticket && (
-        <div className="flex min-h-72 flex-col items-center justify-center rounded-xl border border-gray-200 bg-white">
-          <LoaderCircle
-            size={36}
-            className="animate-spin text-blue-600"
-          />
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
 
-          <p className="mt-4 text-sm text-gray-500">
-            Loading ticket details...
-          </p>
-        </div>
-      )}
+    submissionLock.current = true;
+    setSubmitting(true);
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-gray-200 bg-white p-10 text-center shadow-sm"
-        >
-          <AlertCircle
-            size={42}
-            className="mx-auto text-red-500"
-          />
+    try {
+      const ticket = await createCustomerTicket({
+        subject: form.subject.trim(),
+        description: form.description.trim(),
+      });
 
-          <h3 className="mt-4 text-lg font-semibold text-gray-900">
-            {notFound
-              ? "Ticket Not Found"
-              : "Unable to Load Ticket"}
-          </h3>
+      setCreatedTicket(ticket);
+    } catch (error) {
+      setServerError(getApiErrorMessage(error));
+    } finally {
+      submissionLock.current = false;
+      setSubmitting(false);
+    }
+  };
 
-          <p className="mt-2 text-sm text-gray-500">
-            {error}
-          </p>
+  const handleCreateAnother = () => {
+    setForm(INITIAL_FORM);
+    setErrors({});
+    setServerError("");
+    setCreatedTicket(null);
+  };
 
-          {!notFound && (
-            <button
-              type="button"
-              onClick={refreshTicket}
-              className="mt-5 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-            >
-              Try Again
-            </button>
-          )}
-
-          <Link
-            to="/customer/tickets"
-            className="mt-4 block text-sm font-medium text-blue-600 hover:underline"
-          >
-            Return to My Tickets
-          </Link>
-        </div>
-      )}
-
-      {ticket && !error && (
-        <>
-          <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex min-w-0 items-start gap-4">
-                <div className="rounded-xl bg-blue-100 p-3 text-blue-600">
-                  <Ticket size={27} />
-                </div>
-
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-gray-400">
-                    Ticket #{ticket.id}
-                  </p>
-
-                  <h2 className="mt-1 break-words text-xl font-bold text-gray-900 sm:text-2xl">
-                    {ticket.subject}
-                  </h2>
-
-                  <p className="mt-2 text-xs text-gray-500">
-                    Submitted on{" "}
-                    {formatDate(
-                      ticket.created_at
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              <span
-                className={`rounded-full px-4 py-2 text-xs font-semibold ${
-                  CUSTOMER_STATUS_STYLES[ticket.status] ||
-                  "bg-gray-100 text-gray-600"
-                }`}
-              >
-                {CUSTOMER_STATUS_LABELS[ticket.status] ||
-                  ticket.status}
-              </span>
-            </div>
-
-            <div className="mt-6 grid gap-4 border-t border-gray-100 pt-6 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-lg bg-gray-50 p-4">
-                <div className="flex items-center gap-2 text-gray-500">
-                  <Flag size={16} />
-
-                  <span className="text-xs">
-                    Priority
-                  </span>
-                </div>
-
-                <span
-                  className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-medium capitalize ${
-                    CUSTOMER_PRIORITY_STYLES[ticket.priority] ||
-                    "bg-gray-100 text-gray-600"
-                  }`}
-                >
-                  {ticket.priority}
-                </span>
-              </div>
-
-              <div className="rounded-lg bg-gray-50 p-4">
-                <div className="flex items-center gap-2 text-gray-500">
-                  <Tag size={16} />
-
-                  <span className="text-xs">
-                    Category
-                  </span>
-                </div>
-
-                <p className="mt-3 text-sm font-semibold capitalize text-gray-900">
-                  {ticket.category || "General"}
-                </p>
-              </div>
-
-              <div className="rounded-lg bg-gray-50 p-4">
-                <div className="flex items-center gap-2 text-gray-500">
-                  <Clock3 size={16} />
-
-                  <span className="text-xs">
-                    Current Status
-                  </span>
-                </div>
-
-                <p className="mt-3 text-sm font-semibold text-gray-900">
-                  {CUSTOMER_STATUS_LABELS[ticket.status] ||
-                    ticket.status}
-                </p>
-              </div>
-
-              <div className="rounded-lg bg-gray-50 p-4">
-                <div className="flex items-center gap-2 text-gray-500">
-                  <CalendarDays size={16} />
-
-                  <span className="text-xs">
-                    Created Date
-                  </span>
-                </div>
-
-                <p className="mt-3 text-sm font-semibold text-gray-900">
-                  {formatDate(
-                    ticket.created_at
-                  )}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <div className="grid items-start gap-6 xl:grid-cols-3">
-            <div className="min-w-0 space-y-6 xl:col-span-2">
-              <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-lg bg-blue-50 p-2.5 text-blue-600">
-                    <FileText size={20} />
-                  </div>
-
-                  <h3 className="font-semibold text-gray-900">
-                    Issue Description
-                  </h3>
-                </div>
-
-                <p className="mt-5 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-700">
-                  {ticket.description}
-                </p>
-              </section>
-
-              <CustomerConversation
-                key={ticket.id}
-                ticketId={ticket.id}
-                ticketStatus={ticket.status}
-                onTicketChanged={refreshTicket}
-              />
-            </div>
-
-            <CustomerTicketProgress
-              status={ticket.status}
-            />
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-export default function CustomerTicketDetailPage() {
-  const { ticketId } = useParams();
-
-  const { customer } =
-    useCustomerAuth();
-
-  const numericTicketId =
-    Number(ticketId);
-
-  if (!customer) {
-    return null;
-  }
-
-  if (
-    !ticketId ||
-    !/^[1-9]\d*$/.test(ticketId) ||
-    !Number.isSafeInteger(numericTicketId) ||
-    numericTicketId <= 0 ||
-    numericTicketId > 2147483647
-  ) {
+  if (createdTicket) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
-        <AlertCircle
-          size={40}
-          className="mx-auto text-red-500"
-        />
-
-        <h2 className="mt-4 text-lg font-semibold text-gray-900">
-          Invalid Ticket Reference
-        </h2>
-
-        <p className="mt-2 text-sm text-gray-500">
-          The provided ticket ID is invalid.
-        </p>
-
-        <Link
-          to="/customer/tickets"
-          className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-blue-600"
-        >
-          <ArrowLeft size={16} />
-
-          Back to My Tickets
-        </Link>
-      </div>
+      <CustomerTicketSuccess
+        ticket={createdTicket}
+        onCreateAnother={handleCreateAnother}
+      />
     );
   }
 
   return (
-    <CustomerTicketDetailContent
-      key={`${customer.id}-${numericTicketId}`}
-      ticketId={numericTicketId}
-    />
+    <div className="mx-auto max-w-3xl space-y-6">
+      <Link
+        to="/customer/tickets"
+        className="inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600"
+      >
+        <ArrowLeft size={18} />
+        Back to My Tickets
+      </Link>
+
+      <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="flex items-center gap-4">
+          <div className="rounded-xl bg-blue-100 p-3 text-blue-600">
+            <Ticket size={26} />
+          </div>
+
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">
+              Create Support Ticket
+            </h1>
+            <p className="mt-1 text-sm text-gray-500">
+              Describe your issue so our support team can help.
+            </p>
+          </div>
+        </div>
+
+        {serverError && (
+          <div
+            role="alert"
+            className="mt-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4"
+          >
+            <AlertCircle
+              size={20}
+              className="shrink-0 text-red-600"
+            />
+            <p className="text-sm text-red-700">
+              {serverError}
+            </p>
+          </div>
+        )}
+
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="mt-8 space-y-6"
+        >
+          <div>
+            <label
+              htmlFor="subject"
+              className="mb-2 block text-sm font-semibold text-gray-700"
+            >
+              Ticket Subject
+            </label>
+
+            <input
+              id="subject"
+              type="text"
+              value={form.subject}
+              onChange={(event) => {
+                setForm((previous) => ({
+                  ...previous,
+                  subject: event.target.value,
+                }));
+                setErrors((previous) => ({
+                  ...previous,
+                  subject: undefined,
+                }));
+              }}
+              placeholder="Briefly describe your issue"
+              maxLength={CUSTOMER_TICKET_LIMITS.SUBJECT_MAX}
+              disabled={submitting}
+              aria-invalid={Boolean(errors.subject)}
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
+            />
+
+            {errors.subject && (
+              <p className="mt-2 text-xs text-red-600">
+                {errors.subject}
+              </p>
+            )}
+
+            <p className="mt-2 text-right text-xs text-gray-400">
+              {form.subject.length}/200
+            </p>
+          </div>
+
+          <div>
+            <label
+              htmlFor="description"
+              className="mb-2 block text-sm font-semibold text-gray-700"
+            >
+              Description
+            </label>
+
+            <textarea
+              id="description"
+              value={form.description}
+              onChange={(event) => {
+                setForm((previous) => ({
+                  ...previous,
+                  description: event.target.value,
+                }));
+                setErrors((previous) => ({
+                  ...previous,
+                  description: undefined,
+                }));
+              }}
+              placeholder="Explain what happened, what you expected, and any relevant details."
+              rows={8}
+              maxLength={CUSTOMER_TICKET_LIMITS.DESCRIPTION_MAX}
+              disabled={submitting}
+              aria-invalid={Boolean(errors.description)}
+              className="w-full resize-y rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
+            />
+
+            {errors.description && (
+              <p className="mt-2 text-xs text-red-600">
+                {errors.description}
+              </p>
+            )}
+
+            <p className="mt-2 text-right text-xs text-gray-400">
+              {form.description.length}/5000
+            </p>
+          </div>
+
+          <div className="rounded-lg bg-blue-50 p-4 text-sm text-blue-800">
+            Your support ticket will be linked to your
+            customer account automatically.
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <Link
+              to="/customer/tickets"
+              className="rounded-lg border border-gray-300 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Cancel
+            </Link>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submitting ? (
+                <>
+                  <LoaderCircle
+                    size={18}
+                    className="animate-spin"
+                  />
+                  Submitting...
+                </>
+              ) : (
+                <>
+                  <Send size={18} />
+                  Submit Ticket
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
