@@ -1,323 +1,237 @@
-import {
-  useEffect,
-  useState,
-} from "react";
 
-import { Link } from "react-router-dom";
-
+import { useState, type FormEvent } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
-  PlusCircle,
-  Ticket,
-  UserRound,
-  ArrowRight,
-  RefreshCw,
+  Headset,
+  Mail,
+  LockKeyhole,
+  Eye,
+  EyeOff,
   LoaderCircle,
   AlertCircle,
-  Headset,
+  ArrowRight,
 } from "lucide-react";
+import { useCustomerAuth } from "../hooks/useCustomerAuth";
+import { getApiErrorMessage } from "../utils/apiError";
 
-import {
-  useCustomerAuth,
-} from "../hooks/useCustomerAuth";
+export default function CustomerLoginPage() {
+  const navigate = useNavigate();
+  const { login, isAuthenticated, loading } = useCustomerAuth();
 
-import {
-  getCustomerDashboard,
-} from "../api/customerDashboard.api";
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-import {
-  getApiErrorMessage,
-} from "../utils/apiError";
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
 
-import type {
-  CustomerDashboardData,
-} from "../types/customerDashboard.types";
+    const normalizedEmail = email.trim().toLowerCase();
 
-import CustomerDashboardStats from "../components/customer/dashboard/CustomerDashboardStats";
-import CustomerDashboardChart from "../components/customer/dashboard/CustomerDashboardChart";
-import CustomerRecentTickets from "../components/customer/dashboard/CustomerRecentTickets";
+    if (!normalizedEmail || !password) {
+      setError("Please enter your email and password.");
+      return;
+    }
 
-interface DashboardContentProps {
-  customerName: string;
-}
+    setSubmitting(true);
 
-const quickActions = [
-  {
-    title: "Create Support Ticket",
-    description: "Submit a new request to our support team.",
-    path: "/customer/tickets/create",
-    icon: PlusCircle,
-    color: "bg-blue-100 text-blue-600",
-  },
-  {
-    title: "Track My Tickets",
-    description: "Check the progress of your support requests.",
-    path: "/customer/tickets",
-    icon: Ticket,
-    color: "bg-purple-100 text-purple-600",
-  },
-  {
-    title: "Manage Profile",
-    description: "View and update your account information.",
-    path: "/customer/profile",
-    icon: UserRound,
-    color: "bg-green-100 text-green-600",
-  },
-];
+    try {
+      await login({
+        email: normalizedEmail,
+        password,
+      });
 
-function DashboardContent({
-  customerName,
-}: DashboardContentProps) {
-  const [data, setData] =
-    useState<CustomerDashboardData | null>(null);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [error, setError] =
-    useState("");
-
-  const [refreshKey, setRefreshKey] =
-    useState(0);
-
-  const [lastUpdated, setLastUpdated] =
-    useState<string | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    const loadDashboard = async () => {
-      setLoading(true);
-      setError("");
-
-      try {
-        const response =
-          await getCustomerDashboard(
-            controller.signal
-          );
-
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        setData(response);
-        setLastUpdated(new Date().toISOString());
-      } catch (requestError) {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        setError(
-          getApiErrorMessage(requestError)
-        );
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void loadDashboard();
-
-    return () => {
-      controller.abort();
-    };
-  }, [refreshKey]);
-
-  const refreshDashboard = () => {
-    setRefreshKey(
-      (previous) => previous + 1
-    );
+      navigate("/customer", { replace: true });
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  return (
-    <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-2xl bg-blue-600 p-6 text-white shadow-sm sm:p-8">
-        <Headset
-          size={190}
-          className="pointer-events-none absolute -bottom-12 -right-8 hidden text-white/10 sm:block"
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <LoaderCircle
+          size={32}
+          className="animate-spin text-blue-600"
         />
-
-        <div className="relative">
-          <p className="text-sm font-medium text-blue-100">
-            Customer Support Portal
-          </p>
-
-          <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
-            Welcome, {customerName}
-          </h2>
-
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-blue-100">
-            Create support requests, track their
-            progress and communicate with our
-            support team from one convenient place.
-          </p>
-
-          <Link
-            to="/customer/tickets/create"
-            className="mt-6 inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50"
-          >
-            <PlusCircle size={18} />
-
-            Create New Ticket
-          </Link>
-        </div>
-      </section>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-900">
-            Ticket Overview
-          </h2>
-
-          <p className="mt-1 text-xs text-gray-500">
-            {lastUpdated
-              ? `Last updated: ${new Date(
-                  lastUpdated
-                ).toLocaleTimeString()}`
-              : "Your personal support activity"}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={refreshDashboard}
-          disabled={loading}
-          className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
-        >
-          <RefreshCw
-            size={16}
-            className={
-              loading ? "animate-spin" : ""
-            }
-          />
-
-          Refresh
-        </button>
       </div>
+    );
+  }
 
-      {error && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4"
-        >
-          <AlertCircle
-            size={20}
-            className="shrink-0 text-red-600"
-          />
-
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-red-700">
-              {error}
-            </p>
-
-            {data && (
-              <p className="mt-1 text-xs text-red-600">
-                Displaying previously loaded data.
-              </p>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={refreshDashboard}
-            disabled={loading}
-            className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-red-600 disabled:opacity-50"
-          >
-            Try Again
-          </button>
-        </div>
-      )}
-
-      {loading && !data && (
-        <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-gray-200 bg-white">
-          <LoaderCircle
-            size={34}
-            className="animate-spin text-blue-600"
-          />
-
-          <p className="mt-4 text-sm text-gray-500">
-            Loading your dashboard...
-          </p>
-        </div>
-      )}
-
-      {data && (
-        <>
-          <CustomerDashboardStats
-            statistics={data.statistics}
-          />
-
-          <div className="grid items-start gap-6 xl:grid-cols-3">
-            <div className="xl:col-span-1">
-              <CustomerDashboardChart
-                statistics={data.statistics}
-              />
-            </div>
-
-            <div className="xl:col-span-2">
-              <CustomerRecentTickets
-                tickets={data.recent_tickets}
-              />
-            </div>
-          </div>
-        </>
-      )}
-
-      <section>
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">
-          Quick Actions
-        </h2>
-
-        <div className="grid gap-4 md:grid-cols-3">
-          {quickActions.map((action) => {
-            const Icon = action.icon;
-
-            return (
-              <Link
-                key={action.path}
-                to={action.path}
-                className="group rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
-              >
-                <div className="flex items-center justify-between">
-                  <div
-                    className={`rounded-xl p-3 ${action.color}`}
-                  >
-                    <Icon size={23} />
-                  </div>
-
-                  <ArrowRight
-                    size={18}
-                    className="text-gray-400 transition group-hover:translate-x-1 group-hover:text-blue-600"
-                  />
-                </div>
-
-                <h3 className="mt-4 text-sm font-semibold text-gray-900">
-                  {action.title}
-                </h3>
-
-                <p className="mt-2 text-xs leading-relaxed text-gray-500">
-                  {action.description}
-                </p>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-export default function CustomerDashboardPage() {
-  const { customer } = useCustomerAuth();
-
-  if (!customer) {
-    return null;
+  if (isAuthenticated) {
+    return <Navigate to="/customer" replace />;
   }
 
   return (
-    <DashboardContent
-      key={customer.id}
-      customerName={customer.name}
-    />
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="mb-8 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-600 shadow-lg shadow-blue-200">
+            <Headset size={32} className="text-white" />
+          </div>
+
+          <h1 className="mt-6 text-3xl font-bold tracking-tight text-gray-900">
+            Customer Portal
+          </h1>
+
+          <p className="mt-2 text-sm text-gray-500">
+            Sign in to manage your support requests.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-xl shadow-gray-200/50 sm:p-8">
+          <div className="mb-7">
+            <h2 className="text-xl font-semibold text-gray-900">
+              Welcome back
+            </h2>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Enter your credentials to access your account.
+            </p>
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="mb-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4"
+            >
+              <AlertCircle
+                size={18}
+                className="mt-0.5 shrink-0 text-red-600"
+              />
+
+              <p className="text-sm text-red-700">
+                {error}
+              </p>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label
+                htmlFor="customer-email"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Email address
+              </label>
+
+              <div className="relative">
+                <Mail
+                  size={18}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
+
+                <input
+                  id="customer-email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  required
+                  disabled={submitting}
+                  className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-10 pr-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="customer-password"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Password
+              </label>
+
+              <div className="relative">
+                <LockKeyhole
+                  size={18}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
+
+                <input
+                  id="customer-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  required
+                  disabled={submitting}
+                  className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-10 pr-12 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-60"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((previous) => !previous)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-gray-600"
+                >
+                  {showPassword ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submitting ? (
+                <>
+                  <LoaderCircle
+                    size={18}
+                    className="animate-spin"
+                  />
+                  Signing in...
+                </>
+              ) : (
+                <>
+                  Sign In
+                  <ArrowRight size={18} />
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="mt-7 border-t border-gray-100 pt-6 text-center">
+            <p className="text-sm text-gray-600">
+              Don't have an account?{" "}
+              <Link
+                to="/customer/register"
+                className="font-semibold text-blue-600 transition hover:text-blue-700 hover:underline"
+              >
+                Create an account
+              </Link>
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 text-center">
+          <p className="text-sm text-gray-500">
+            Are you a support agent?{" "}
+            <Link
+              to="/login"
+              className="font-medium text-blue-600 hover:underline"
+            >
+              Agent Login
+            </Link>
+          </p>
+        </div>
+
+        <p className="mt-8 text-center text-xs text-gray-400">
+          AI-Powered Customer Support & Ticket Automation
+        </p>
+      </div>
+    </div>
   );
 }

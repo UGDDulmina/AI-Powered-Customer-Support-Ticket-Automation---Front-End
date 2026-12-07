@@ -8,6 +8,8 @@ import {
 
 import axios from "axios";
 
+import { Link } from "react-router-dom";
+
 import { useAuth } from "../hooks/useAuth";
 
 import LoadingSpinner from
@@ -332,10 +334,23 @@ const LoginPage = () => {
           agents only.
 
         </div>
+        <div className="mt-6 border-t border-gray-200 pt-5 text-center">
+      <p className="text-sm text-gray-600">
+        Are you a customer?{" "}
+        <Link
+          to="/customer/login"
+          className="font-semibold text-blue-600 hover:underline"
+        >
+          Go to Customer Portal
+       </Link>
+        </p>
+     </div>
 
       </div>
+      
 
     </div>
+    
 
   );
 };
