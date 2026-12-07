@@ -1,13 +1,8 @@
+ 
 import { useRef, useState } from "react";
-
-import type {
-  FormEvent,
-  ReactNode,
-} from "react";
-
+import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
-
 import {
   Headset,
   User,
@@ -19,7 +14,6 @@ import {
   LoaderCircle,
   AlertCircle,
   CheckCircle2,
-  Circle,
   ArrowRight,
   ShieldCheck,
 } from "lucide-react";
@@ -45,78 +39,6 @@ const INITIAL_FORM: CustomerRegisterFormData = {
   confirmPassword: "",
 };
 
-interface FormFieldProps {
-  id: string;
-  label: string;
-  error?: string;
-  children: ReactNode;
-}
-
-function FormField({
-  id,
-  label,
-  error,
-  children,
-}: FormFieldProps) {
-  return (
-    <div>
-      <label
-        htmlFor={id}
-        className="mb-2 block text-sm font-medium text-gray-700"
-      >
-        {label}
-      </label>
-
-      {children}
-
-      {error && (
-        <p
-          id={`${id}-error`}
-          className="mt-1.5 text-xs text-red-600"
-        >
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-interface PasswordRequirementProps {
-  label: string;
-  satisfied: boolean;
-}
-
-function PasswordRequirement({
-  label,
-  satisfied,
-}: PasswordRequirementProps) {
-  return (
-    <div className="flex items-center gap-2">
-      {satisfied ? (
-        <CheckCircle2
-          size={15}
-          className="shrink-0 text-green-600"
-        />
-      ) : (
-        <Circle
-          size={15}
-          className="shrink-0 text-gray-400"
-        />
-      )}
-
-      <span
-        className={`text-xs ${
-          satisfied
-            ? "text-green-700"
-            : "text-gray-500"
-        }`}
-      >
-        {label}
-      </span>
-    </div>
-  );
-}
-
 function getRegistrationError(error: unknown): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
@@ -126,11 +48,11 @@ function getRegistrationError(error: unknown): string {
     const status = error.response.status;
 
     if (status === 409) {
-      return "An account or customer record already exists with this email address.";
+      return "An account with this email already exists.";
     }
 
     if (status === 422) {
-      return "Some registration details are invalid. Please check your information.";
+      return "Please check your registration details.";
     }
 
     if (status === 429) {
@@ -152,17 +74,12 @@ export default function CustomerRegisterPage() {
   const [errors, setErrors] =
     useState<CustomerRegisterFormErrors>({});
 
-  const [showPassword, setShowPassword] =
-    useState(false);
-
+  const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] =
     useState(false);
 
-  const [submitting, setSubmitting] =
-    useState(false);
-
-  const [serverError, setServerError] =
-    useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState("");
 
   const [registeredCustomer, setRegisteredCustomer] =
     useState<AuthenticatedCustomer | null>(null);
@@ -194,18 +111,12 @@ export default function CustomerRegisterPage() {
     setServerError("");
   };
 
-  const getInputClass = (
-    field: keyof CustomerRegisterFormData,
-    passwordField = false
-  ) => {
-    return `w-full rounded-lg border bg-white py-3 pl-11 ${
-      passwordField ? "pr-12" : "pr-4"
-    } text-sm text-gray-900 outline-none transition placeholder:text-gray-400 disabled:bg-gray-50 ${
+  const inputClass = (field: keyof CustomerRegisterFormData) =>
+    `w-full rounded-lg border bg-white px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:ring-2 disabled:opacity-60 ${
       errors[field]
-        ? "border-red-400 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-        : "border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+        : "border-gray-300 focus:border-blue-500 focus:ring-blue-100"
     }`;
-  };
 
   const handleSubmit = async (
     event: FormEvent<HTMLFormElement>
@@ -241,8 +152,6 @@ export default function CustomerRegisterPage() {
       setRegisteredCustomer(customer);
       setForm(INITIAL_FORM);
       setErrors({});
-      setShowPassword(false);
-      setShowConfirmPassword(false);
     } catch (error) {
       setServerError(getRegistrationError(error));
 
@@ -252,7 +161,7 @@ export default function CustomerRegisterPage() {
       ) {
         setErrors((previous) => ({
           ...previous,
-          email: "This email address is already registered.",
+          email: "This email is already registered.",
         }));
       }
     } finally {
@@ -263,10 +172,13 @@ export default function CustomerRegisterPage() {
 
   if (registeredCustomer) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10">
-        <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-lg">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-100 text-green-600">
-            <CheckCircle2 size={42} />
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 px-4">
+        <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-xl">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
+            <CheckCircle2
+              size={42}
+              className="text-green-600"
+            />
           </div>
 
           <h1 className="mt-6 text-2xl font-bold text-gray-900">
@@ -274,8 +186,8 @@ export default function CustomerRegisterPage() {
           </h1>
 
           <p className="mt-3 text-sm leading-relaxed text-gray-600">
-            Welcome, {registeredCustomer.name}. Your customer
-            account has been created successfully.
+            Welcome, {registeredCustomer.name}.
+            Your customer account has been created successfully.
           </p>
 
           <div className="mt-6 rounded-lg bg-gray-50 p-4 text-left">
@@ -291,13 +203,13 @@ export default function CustomerRegisterPage() {
           <Link
             to="/customer/login"
             state={{ email: registeredCustomer.email }}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700"
           >
             Continue to Login
-            <ArrowRight size={17} />
+            <ArrowRight size={18} />
           </Link>
 
-          <p className="mt-5 text-xs text-gray-400">
+          <p className="mt-5 text-xs text-gray-500">
             Sign in to create and manage your support tickets.
           </p>
         </div>
@@ -306,38 +218,47 @@ export default function CustomerRegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10 sm:px-6">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 px-4 py-10">
       <div className="w-full max-w-lg">
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg sm:p-8">
-          <div className="text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
-              <Headset size={32} />
-            </div>
+        <div className="mb-7 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-600 shadow-lg shadow-blue-200">
+            <Headset
+              size={32}
+              className="text-white"
+            />
+          </div>
 
-            <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-blue-600">
-              Customer Support Portal
-            </p>
+          <h1 className="mt-5 text-3xl font-bold text-gray-900">
+            Customer Portal
+          </h1>
 
-            <h1 className="mt-2 text-2xl font-bold text-gray-900">
-              Create your account
-            </h1>
+          <p className="mt-2 text-sm text-gray-500">
+            Create your account to get started.
+          </p>
+        </div>
 
-            <p className="mt-2 text-sm text-gray-500">
-              Register to submit tickets and receive support.
+        <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-xl shadow-gray-200/50 sm:p-8">
+          <div className="mb-6">
+            <h2 className="text-xl font-semibold text-gray-900">
+              Create an account
+            </h2>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Register to submit and track support tickets.
             </p>
           </div>
 
           {serverError && (
             <div
               role="alert"
-              className="mt-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4"
+              className="mb-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4"
             >
               <AlertCircle
-                size={19}
-                className="shrink-0 text-red-600"
+                size={18}
+                className="mt-0.5 shrink-0 text-red-600"
               />
 
-              <p className="text-sm leading-relaxed text-red-700">
+              <p className="text-sm text-red-700">
                 {serverError}
               </p>
             </div>
@@ -346,22 +267,24 @@ export default function CustomerRegisterPage() {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="mt-8 space-y-5"
+            className="space-y-5"
           >
-            <FormField
-              id="name"
-              label="Full Name"
-              error={errors.name}
-            >
+            <div>
+              <label
+                htmlFor="name"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Full Name
+              </label>
+
               <div className="relative">
                 <User
                   size={18}
-                  className="absolute left-3.5 top-3.5 text-gray-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
 
                 <input
                   id="name"
-                  name="name"
                   type="text"
                   autoComplete="name"
                   placeholder="Enter your full name"
@@ -370,31 +293,36 @@ export default function CustomerRegisterPage() {
                   disabled={submitting}
                   required
                   aria-invalid={Boolean(errors.name)}
-                  aria-describedby={
-                    errors.name ? "name-error" : undefined
-                  }
                   onChange={(event) =>
                     updateField("name", event.target.value)
                   }
-                  className={getInputClass("name")}
+                  className={`${inputClass("name")} pl-10`}
                 />
               </div>
-            </FormField>
 
-            <FormField
-              id="email"
-              label="Email Address"
-              error={errors.email}
-            >
+              {errors.name && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.name}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="email"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Email Address
+              </label>
+
               <div className="relative">
                 <Mail
                   size={18}
-                  className="absolute left-3.5 top-3.5 text-gray-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
 
                 <input
                   id="email"
-                  name="email"
                   type="email"
                   autoComplete="email"
                   placeholder="you@example.com"
@@ -403,31 +331,36 @@ export default function CustomerRegisterPage() {
                   disabled={submitting}
                   required
                   aria-invalid={Boolean(errors.email)}
-                  aria-describedby={
-                    errors.email ? "email-error" : undefined
-                  }
                   onChange={(event) =>
                     updateField("email", event.target.value)
                   }
-                  className={getInputClass("email")}
+                  className={`${inputClass("email")} pl-10`}
                 />
               </div>
-            </FormField>
 
-            <FormField
-              id="phone"
-              label="Phone Number (Optional)"
-              error={errors.phone}
-            >
+              {errors.email && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.email}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="phone"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Phone Number (Optional)
+              </label>
+
               <div className="relative">
                 <Phone
                   size={18}
-                  className="absolute left-3.5 top-3.5 text-gray-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
 
                 <input
                   id="phone"
-                  name="phone"
                   type="tel"
                   autoComplete="tel"
                   placeholder="Enter your phone number"
@@ -435,31 +368,36 @@ export default function CustomerRegisterPage() {
                   maxLength={20}
                   disabled={submitting}
                   aria-invalid={Boolean(errors.phone)}
-                  aria-describedby={
-                    errors.phone ? "phone-error" : undefined
-                  }
                   onChange={(event) =>
                     updateField("phone", event.target.value)
                   }
-                  className={getInputClass("phone")}
+                  className={`${inputClass("phone")} pl-10`}
                 />
               </div>
-            </FormField>
 
-            <FormField
-              id="password"
-              label="Password"
-              error={errors.password}
-            >
+              {errors.phone && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.phone}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="password"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Password
+              </label>
+
               <div className="relative">
                 <LockKeyhole
                   size={18}
-                  className="absolute left-3.5 top-3.5 text-gray-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
 
                 <input
                   id="password"
-                  name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
                   placeholder="Create a password"
@@ -468,28 +406,23 @@ export default function CustomerRegisterPage() {
                   disabled={submitting}
                   required
                   aria-invalid={Boolean(errors.password)}
-                  aria-describedby={
-                    errors.password
-                      ? "password-error password-requirements"
-                      : "password-requirements"
-                  }
                   onChange={(event) =>
                     updateField("password", event.target.value)
                   }
-                  className={getInputClass("password", true)}
+                  className={`${inputClass("password")} pl-10 pr-12`}
                 />
 
                 <button
                   type="button"
+                  onClick={() =>
+                    setShowPassword((previous) => !previous)
+                  }
                   aria-label={
                     showPassword
                       ? "Hide password"
                       : "Show password"
                   }
-                  onClick={() =>
-                    setShowPassword((previous) => !previous)
-                  }
-                  className="absolute right-3.5 top-3.5 text-gray-400 hover:text-gray-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
                   {showPassword ? (
                     <EyeOff size={18} />
@@ -498,22 +431,30 @@ export default function CustomerRegisterPage() {
                   )}
                 </button>
               </div>
-            </FormField>
 
-            <FormField
-              id="confirmPassword"
-              label="Confirm Password"
-              error={errors.confirmPassword}
-            >
+              {errors.password && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.password}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="confirmPassword"
+                className="mb-2 block text-sm font-medium text-gray-700"
+              >
+                Confirm Password
+              </label>
+
               <div className="relative">
                 <LockKeyhole
                   size={18}
-                  className="absolute left-3.5 top-3.5 text-gray-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
                 />
 
                 <input
                   id="confirmPassword"
-                  name="confirmPassword"
                   type={
                     showConfirmPassword
                       ? "text"
@@ -526,36 +467,28 @@ export default function CustomerRegisterPage() {
                   disabled={submitting}
                   required
                   aria-invalid={Boolean(errors.confirmPassword)}
-                  aria-describedby={
-                    errors.confirmPassword
-                      ? "confirmPassword-error"
-                      : undefined
-                  }
                   onChange={(event) =>
                     updateField(
                       "confirmPassword",
                       event.target.value
                     )
                   }
-                  className={getInputClass(
-                    "confirmPassword",
-                    true
-                  )}
+                  className={`${inputClass("confirmPassword")} pl-10 pr-12`}
                 />
 
                 <button
                   type="button"
-                  aria-label={
-                    showConfirmPassword
-                      ? "Hide confirm password"
-                      : "Show confirm password"
-                  }
                   onClick={() =>
                     setShowConfirmPassword(
                       (previous) => !previous
                     )
                   }
-                  className="absolute right-3.5 top-3.5 text-gray-400 hover:text-gray-600"
+                  aria-label={
+                    showConfirmPassword
+                      ? "Hide confirm password"
+                      : "Show confirm password"
+                  }
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
                   {showConfirmPassword ? (
                     <EyeOff size={18} />
@@ -564,35 +497,60 @@ export default function CustomerRegisterPage() {
                   )}
                 </button>
               </div>
-            </FormField>
 
-            <div
-              id="password-requirements"
-              className="space-y-2.5 rounded-lg border border-gray-100 bg-gray-50 p-4"
-            >
+              {errors.confirmPassword && (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.confirmPassword}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-gray-100 bg-gray-50 p-4">
               <p className="mb-3 text-xs font-semibold text-gray-700">
                 Password Requirements
               </p>
 
-              <PasswordRequirement
-                label="At least 12 characters"
-                satisfied={requirements.minimumLength}
-              />
+              <div className="space-y-2 text-xs">
+                <p
+                  className={
+                    requirements.minimumLength
+                      ? "text-green-700"
+                      : "text-gray-500"
+                  }
+                >
+                  {requirements.minimumLength ? "✓" : "○"} At least 12 characters
+                </p>
 
-              <PasswordRequirement
-                label="Maximum 128 characters"
-                satisfied={requirements.maximumLength}
-              />
+                <p
+                  className={
+                    requirements.maximumLength
+                      ? "text-green-700"
+                      : "text-gray-500"
+                  }
+                >
+                  {requirements.maximumLength ? "✓" : "○"} Maximum 128 characters
+                </p>
 
-              <PasswordRequirement
-                label="Cannot contain only whitespace"
-                satisfied={requirements.notWhitespace}
-              />
+                <p
+                  className={
+                    requirements.notWhitespace
+                      ? "text-green-700"
+                      : "text-gray-500"
+                  }
+                >
+                  {requirements.notWhitespace ? "✓" : "○"} Cannot contain only whitespace
+                </p>
 
-              <PasswordRequirement
-                label="Passwords must match"
-                satisfied={requirements.passwordsMatch}
-              />
+                <p
+                  className={
+                    requirements.passwordsMatch
+                      ? "text-green-700"
+                      : "text-gray-500"
+                  }
+                >
+                  {requirements.passwordsMatch ? "✓" : "○"} Passwords must match
+                </p>
+              </div>
             </div>
 
             <button
@@ -611,37 +569,48 @@ export default function CustomerRegisterPage() {
               ) : (
                 <>
                   Create Account
-                  <ArrowRight size={17} />
+                  <ArrowRight size={18} />
                 </>
               )}
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-gray-500">
-            Already have an account?{" "}
+          <div className="mt-7 border-t border-gray-100 pt-6 text-center">
+            <p className="text-sm text-gray-600">
+              Already have an account?{" "}
+              <Link
+                to="/customer/login"
+                className="font-semibold text-blue-600 hover:text-blue-700 hover:underline"
+              >
+                Sign in
+              </Link>
+            </p>
+          </div>
 
-            <Link
-              to="/customer/login"
-              className="font-semibold text-blue-600 hover:underline"
-            >
-              Sign in
-            </Link>
-          </p>
-
-          <div className="mt-6 flex items-center justify-center gap-2 border-t border-gray-100 pt-5">
+          <div className="mt-5 flex items-center justify-center gap-2">
             <ShieldCheck
               size={16}
               className="text-green-600"
             />
 
             <p className="text-xs text-gray-500">
-              Passwords are securely hashed by our server.
+              Your password is securely hashed by our server.
             </p>
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-gray-400">
-          AI-Powered Customer Support System
+        <p className="mt-6 text-center text-sm text-gray-500">
+          Are you a support agent?{" "}
+          <Link
+            to="/login"
+            className="font-medium text-blue-600 hover:underline"
+          >
+            Agent Login
+          </Link>
+        </p>
+
+        <p className="mt-8 text-center text-xs text-gray-400">
+          AI-Powered Customer Support & Ticket Automation
         </p>
       </div>
     </div>
