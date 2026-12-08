@@ -1,3 +1,4 @@
+
 import {
   useEffect,
   useState,
@@ -20,7 +21,6 @@ import {
   RefreshCw,
   LoaderCircle,
   AlertCircle,
-  MessagesSquare,
   FileText,
 } from "lucide-react";
 
@@ -47,6 +47,7 @@ import {
 } from "../types/customerDashboard.types";
 
 import CustomerTicketProgress from "../components/customer/tickets/CustomerTicketProgress";
+import CustomerConversation from "../components/customer/tickets/CustomerConversation";
 
 interface CustomerTicketDetailContentProps {
   ticketId: number;
@@ -153,7 +154,6 @@ function CustomerTicketDetailContent({
           className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-blue-600"
         >
           <ArrowLeft size={17} />
-
           Back to My Tickets
         </Link>
 
@@ -169,7 +169,6 @@ function CustomerTicketDetailContent({
               loading ? "animate-spin" : ""
             }
           />
-
           Refresh
         </button>
       </div>
@@ -345,30 +344,12 @@ function CustomerTicketDetailContent({
                 </p>
               </section>
 
-              <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                <div className="flex items-center gap-3">
-                  <div className="rounded-lg bg-purple-50 p-2.5 text-purple-600">
-                    <MessagesSquare size={22} />
-                  </div>
-
-                  <div>
-                    <h3 className="font-semibold text-gray-900">
-                      Support Conversation
-                    </h3>
-
-                    <p className="mt-1 text-xs text-gray-500">
-                      Communicate with your support team
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-5 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-6 text-center">
-                  <p className="text-sm font-medium text-gray-600">
-                    Conversation functionality
-                    is coming in the next phase.
-                  </p>
-                </div>
-              </section>
+              <CustomerConversation
+                key={ticket.id}
+                ticketId={ticket.id}
+                ticketStatus={ticket.status}
+                onTicketChanged={refreshTicket}
+              />
             </div>
 
             <CustomerTicketProgress
